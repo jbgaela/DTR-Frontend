@@ -79,7 +79,8 @@ export const dailyPreviewInput = (form: DailyForm): DailyHoursPreviewInput => ({
   endsNextDay: form.endsNextDay,
   breakMinutes: form.breakMinutes,
   calculationMode: form.calculationMode,
-  override: form.calculationMode === "OVERRIDE" ? form.override : undefined
+  override: form.calculationMode === "OVERRIDE" ? form.override : undefined,
+  hasTasks: taskLines(form.tasksText).length > 0
 });
 
 export const dailyFormSignature = (form: DailyForm) => JSON.stringify({ ...form, override: form.calculationMode === "OVERRIDE" ? form.override : undefined });

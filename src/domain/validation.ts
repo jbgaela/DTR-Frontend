@@ -1,4 +1,5 @@
 import type { LeaveRequest, Profile } from "../api";
+import { messages as m } from "../constants/messages";
 import type { DailyForm } from "./daily";
 import { overrideFields, taskLines } from "./daily";
 import { isValidIsoDate, parseIsoDate } from "./date";
@@ -33,6 +34,16 @@ export const validateDaily = (form: DailyForm): FieldErrors => {
       const value = form.override[key];
       if (!Number.isFinite(value) || value < 0 || value > 1440) errors[key] = `${label} must be between 0 and 24 hours.`;
     });
+  }
+  if (form.dayType === "HOLIDAY") {
+    if (!tasks.length) {
+      const hasClockTime = form.clockInMinute !== null || form.clockOutMinute !== null;
+      const hasOverrideHours = form.calculationMode === "OVERRIDE" && overrideFields.some(({ key }) => form.override[key] > 0);
+      if (hasClockTime || hasOverrideHours) errors.tasksText = m.holidayTaskError;
+    } else {
+      if (form.clockInMinute === null) errors.clockInMinute = m.holidayTimeError;
+      if (form.clockOutMinute === null) errors.clockOutMinute = m.holidayTimeError;
+    }
   }
   return errors;
 };

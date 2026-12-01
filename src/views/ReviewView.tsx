@@ -53,6 +53,7 @@ const valueCells = [
 export const ReviewView = ({ period, holidayCalendar, entries, completion, missingSummary, nextMissing, onSelect, onGoTo }: ReviewViewProps) => {
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const savedRecords = useMemo(() => entries.flatMap((entry) => entry.record ? [entry.record] : []), [entries]);
+  const flaggedRecords = savedRecords.filter((record) => record.holidayNeedsReview);
   const totals = useMemo(() => sumRecords(savedRecords), [savedRecords]);
   const filtered = savedRecords.filter((record) => recordMatches(record, filter));
   const attention = missingSummary.missing + missingSummary.today;
@@ -101,6 +102,16 @@ export const ReviewView = ({ period, holidayCalendar, entries, completion, missi
         <MetricCard label="Overtime" value={hours(totals.overtimeMinutes)} unit="h" hint="Day overtime, excluding night OT." icon={<Clock3 className="size-[18px]" aria-hidden="true" />} tone="warning" />
         <MetricCard label="Rest-day hours" value={hours(totals.restDayMinutes)} unit="h" hint="Rest-day OT is listed separately." icon={<Coffee className="size-[18px]" aria-hidden="true" />} tone="success" />
       </div>
+
+      {flaggedRecords.length > 0 && (
+        <InlineAlert
+          tone="warning"
+          title={m.holidayNeedsReviewTitle(flaggedRecords.length)}
+          action={<Button size="sm" variant="secondary" onClick={() => onSelect(flaggedRecords[0].workDate)}>Open flagged date</Button>}
+        >
+          {m.holidayNeedsReviewDescription}
+        </InlineAlert>
+      )}
 
       <Card>
         <CardHeader
@@ -159,6 +170,7 @@ export const ReviewView = ({ period, holidayCalendar, entries, completion, missi
                       <td className="whitespace-nowrap px-3 py-3">
                         <Badge tone={dayTone(record.dayType)}>{dayTypeLabel(record.dayType)}</Badge>
                         {record.dayType === "WORKDAY" && nonWorkingHolidayForDate(holidayCalendar, record.workDate) && <Badge tone="warning" className="ml-1.5">Holiday conflict</Badge>}
+                        {record.holidayNeedsReview && <Badge tone="warning" className="ml-1.5">{m.holidayNeedsReviewBadge}</Badge>}
                       </td>
                       {valueCells.map((cell) => <td key={cell.key} className="whitespace-nowrap px-3 py-3 text-right font-medium text-ink tabular">{hours(record[cell.key])}</td>)}
                       <td className="px-3 py-3 text-right"><Button size="sm" variant="ghost" aria-label={`Edit entry for ${formatMonthDay(record.workDate)}`} onClick={() => onSelect(record.workDate)}>Edit</Button></td>
@@ -177,6 +189,7 @@ export const ReviewView = ({ period, holidayCalendar, entries, completion, missi
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         <Badge tone={dayTone(record.dayType)}>{dayTypeLabel(record.dayType)}</Badge>
                         {record.dayType === "WORKDAY" && nonWorkingHolidayForDate(holidayCalendar, record.workDate) && <Badge tone="warning">Holiday conflict</Badge>}
+                        {record.holidayNeedsReview && <Badge tone="warning">{m.holidayNeedsReviewBadge}</Badge>}
                       </div>
                     </div>
                     <Button size="sm" variant="secondary" aria-label={`Edit entry for ${formatMonthDay(record.workDate)}`} onClick={() => onSelect(record.workDate)}>Edit</Button>

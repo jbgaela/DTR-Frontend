@@ -188,3 +188,68 @@ The following were not performed and are not claimed:
 - Fixture server stopped after screenshot capture.
 - No other developer containers, images, or volumes were removed.
 - No production or developer database was used.
+
+## 12. Taskless holiday verification
+
+**Execution date:** December 2, 2026  
+**Environment:** Windows, Node 25.6.0, npm 11.8.0, owning backend `C:\Projects\NodeJs\DTR\DTR-Backend`, disposable MongoDB 7 container on port 27018.
+
+These results were executed after the taskless-holiday change. No result below is inferred from a prior run.
+
+### Commands executed
+
+| Command | Working directory | Result |
+| --- | --- | --- |
+| `npm run check` | Owning backend | **Passed** — all syntax checks, including new `src/domain/dailyRecords.js` and `test/serializers.test.js` |
+| `npm test` | Owning backend | **Passed** — 40 tests, 0 failures |
+| `npm run check` | Frontend | **Passed** — strict TypeScript |
+| `npm run test -- --configLoader runner` | Frontend | **Passed** — 11 test files, 69 tests |
+| `npm run build` | Frontend | **Passed** |
+
+Final production build: 2087 modules transformed; `index-COMlIZt7.js` 458.38 kB (139.94 kB gzip), `DailyEntryView-TwDtRTlT.js` 18.26 kB, `ReviewView-B9VuyDB1.js` 9.63 kB, CSS 51.43 kB (10.08 kB gzip).
+
+### Synthetic workbook verification
+
+An 11/16–11/30 workbook was generated from synthetic records:
+
+- Nov 21–22 and Nov 28–29 remained merged `REST DAY` bands.
+- A taskless Nov 30 with stored times and hours exported as a merged `HOLIDAY` band with a blank `M23` holiday total.
+- A taskless Nov 30 with override hours and no times exported as the same band with zero holiday total.
+- A worked Nov 30 with task lines and 07:00–16:00 exported `07:00`, `16:00`, 8 holiday hours in row 21, and `M23=8`.
+- The accomplishments workbook omitted the taskless Nov 30 and included the worked Nov 30.
+- The OT form omitted a taskless holiday with override OT.
+
+### Disposable backend API and running-app scenarios
+
+MongoDB ran in a disposable container and the owning backend on port 3000. The legacy backfill was not run; a migration marker was seeded so startup returned without scanning or copying records.
+
+| Scenario | Result |
+| --- | --- |
+| Preview, `HOLIDAY` + times + `hasTasks:false` | All seven buckets returned 0 |
+| Preview, same input without `hasTasks` | Holiday hours returned 480 (old behavior preserved) |
+| Save taskless holiday with times | HTTP 400 `HOLIDAY_TASKS_REQUIRED`, `fields.tasks` |
+| Save taskless holiday with override hours and no times | HTTP 400 `HOLIDAY_TASKS_REQUIRED` |
+| Save holiday with tasks, time in only | HTTP 400 `HOLIDAY_TIMES_REQUIRED`, `fields.clockOutMinute` |
+| Save taskless holiday with no times and zero hours | HTTP 200, zero buckets, `holidayNeedsReview:false` |
+| Directly seeded legacy taskless holiday with stored times/hours | API returned clocks, zero effective buckets, `holidayNeedsReview:true` |
+| Legacy DTR export | `HOLIDAY` band, blank `M23` |
+| Save holiday with tasks and both times | HTTP 200, 480 holiday minutes, `holidayNeedsReview:false` |
+| Worked DTR export | `07:00`, `16:00`, 8 holiday hours, `M23=8` |
+| Worked accomplishments export | Included 2026-11-30 with the task text |
+
+Running frontend against the same backend:
+
+- Dashboard showed `1 holiday entry needs review`, the `Open flagged date` action, and a `Needs review` marker on the Nov 30 tile.
+- Period Review showed the same count alert and a `Needs review` badge beside the Holiday badge; `Edit entry for Nov 30` opened the date.
+- Daily Entry showed the taskless-legacy warning, a 0 preview and the non-worked note while the record was unchanged.
+- Typing a task line recalculated to 8.00 holiday hours and saved successfully; the review warning cleared.
+- Clearing the task line while keeping the times blocked save with `Add a task line or clear the holiday times and hours.` and kept the preview at 0.
+- Clearing both clock times then saving produced a taskless zero-hour holiday with no review flag.
+- Manual verification found one guidance defect: after adding a task line, the legacy warning switched to the taskful-missing-times copy even though both times were present. The warning now keys off the saved record (`record.tasks`), not the edited form, and the regression test covers it.
+- The DTR download itself was verified through the same export endpoint with the API requests above; a browser-download copy was not separately opened. Rest-day bands were confirmed in the generated files.
+
+### Not executed
+
+- No production deployment or live developer database was used.
+- Baseline screenshots were not refreshed.
+- No screen-reader, visual-regression, or cross-browser pass was run for this change.

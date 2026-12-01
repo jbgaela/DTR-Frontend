@@ -175,5 +175,39 @@ describe("DashboardView", () => {
 
     expect(screen.getByText("Holiday conflict")).toBeInTheDocument();
   });
+
+  it("warns about flagged holiday records and opens the first flagged date", async () => {
+    const user = userEvent.setup();
+    const flagged = record("10/25/2026", {
+      dayType: "HOLIDAY",
+      clockInMinute: 480,
+      clockOutMinute: 1020,
+      regularMinutes: 0,
+      holidayMinutes: 0,
+      holidayNeedsReview: true
+    });
+    const entries = buildDateEntries(dates, [flagged], today);
+    const onSelect = vi.fn();
+
+    render(
+      <DashboardView
+        profile={profile}
+        period={{ ...period, dailyRecords: [flagged] }}
+        entries={entries}
+        completion={completionFor(entries)}
+        missingSummary={missingSummaryFor(entries)}
+        totals={sumRecords([flagged])}
+        today={today}
+        onSelect={onSelect}
+        onGoTo={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("1 holiday entry needs review")).toBeInTheDocument();
+    expect(screen.getAllByText("Needs review").length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: "Open flagged date" }));
+    expect(onSelect).toHaveBeenCalledWith("10/25/2026");
+  });
 });
 

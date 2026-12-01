@@ -102,6 +102,14 @@ export const messages = Object.freeze({
   holidayCalendarEstimateDescription: (years: string) => `Holiday candidates for ${years} are based on date-holidays and may change when Philippine proclamations are published. Check official dates before relying on them.`,
   holidayWorkdayConflict: "This workday falls on a Philippine holiday. Review the holiday before saving.",
   holidayWorkdayConflictBadge: "Holiday conflict",
+  holidayTasklessNote: "This holiday has no task lines, so it is treated as a non-worked holiday and displays 0 hours.",
+  holidayNeedsReviewTitle: (count: number) => count === 1 ? "1 holiday entry needs review" : `${count} holiday entries need review`,
+  holidayNeedsReviewDescription: "A saved holiday has times or hours but no task lines, or has task lines with a missing clock time. Open the date to correct it before the next save.",
+  holidayNeedsReviewBadge: "Needs review",
+  holidayTasklessReview: "This saved holiday has times or hours but no task lines. It is shown as non-worked with 0 hours. Add a task line to record holiday work, or clear the times and hours. Saving is blocked until one is done.",
+  holidayTaskfulReview: "This saved holiday has task lines but is missing a time in or time out. Enter both clock times before saving.",
+  holidayTaskError: "Add a task line or clear the holiday times and hours.",
+  holidayTimeError: "A worked holiday needs both a time in and a time out.",
   leaveSaved: "Leave request saved.",
   leaveDeleted: "Leave request deleted."
 });

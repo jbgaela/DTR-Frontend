@@ -113,5 +113,39 @@ describe("ReviewView", () => {
 
     expect(screen.getAllByText("Holiday conflict").length).toBeGreaterThan(0);
   });
+
+  it("warns about flagged holiday records and opens the date for editing", async () => {
+    const user = userEvent.setup();
+    const flagged = record("10/25/2026", {
+      dayType: "HOLIDAY",
+      clockOutMinute: null,
+      regularMinutes: 0,
+      holidayMinutes: 480,
+      holidayNeedsReview: true,
+      tasks: [{ id: "task-1", position: 0, text: "Worked the holiday" }]
+    });
+    const reviewRecords = [record("10/24/2026"), flagged];
+    const reviewEntries = buildDateEntries(dates, reviewRecords, today);
+    const onSelect = vi.fn();
+
+    render(
+      <ReviewView
+        period={{ ...period, dailyRecords: reviewRecords }}
+        entries={reviewEntries}
+        completion={completionFor(reviewEntries)}
+        missingSummary={missingSummaryFor(reviewEntries)}
+        nextMissing={null}
+        onSelect={onSelect}
+        onGoTo={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("1 holiday entry needs review")).toBeInTheDocument();
+    expect(screen.getAllByText("Needs review").length).toBeGreaterThan(0);
+
+    const edits = screen.getAllByRole("button", { name: "Edit entry for Oct 25" });
+    await user.click(edits[0]);
+    expect(onSelect).toHaveBeenCalledWith("10/25/2026");
+  });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyRecord } from "../api";
-import { applyShiftFallback, dailyFormSignature, dailyPayload, dailyPreviewInput, hasShiftFallback, toDailyForm, zeroOverride } from "./daily";
+import { applyShiftFallback, dailyFormSignature, dailyPayload, dailyPreviewInput, hasShiftFallback, toDailyForm, zeroOverride, type DailyForm } from "./daily";
 import { validateDaily, validateLeave, validateProfile } from "./validation";
 
 const record: DailyRecord = {
@@ -68,6 +68,11 @@ describe("daily form helpers", () => {
     expect(dailyPreviewInput(form).override?.regularMinutes).toBe(240);
   });
 
+  it("includes task presence in the preview input", () => {
+    expect(dailyPreviewInput(toDailyForm(record)).hasTasks).toBe(true);
+    expect(dailyPreviewInput({ ...toDailyForm(record), tasksText: "  \n " }).hasTasks).toBe(false);
+  });
+
   it("ignores unused override values in the dirty signature", () => {
     const form = toDailyForm(record);
     const changedOverride = { ...form, override: { ...form.override, regularMinutes: 1 } };
@@ -124,6 +129,44 @@ describe("validation", () => {
   it("validates manual override values", () => {
     const form = { ...toDailyForm(record), calculationMode: "OVERRIDE" as const, override: { ...zeroOverride(), regularMinutes: 2000 } };
     expect(validateDaily(form).regularMinutes).toContain("24 hours");
+  });
+
+  describe("holiday task and clock rules", () => {
+    const holidayForm = (overrides: Partial<DailyForm> = {}): DailyForm => ({
+      ...toDailyForm(record),
+      dayType: "HOLIDAY",
+      clockInMinute: null,
+      clockOutMinute: null,
+      calculationMode: "AUTO",
+      override: zeroOverride(),
+      tasksText: "",
+      ...overrides
+    });
+
+    it("rejects a taskless holiday with clock times", () => {
+      const errors = validateDaily(holidayForm({ clockInMinute: 420, clockOutMinute: 960 }));
+      expect(errors.tasksText).toBe("Add a task line or clear the holiday times and hours.");
+    });
+
+    it("rejects a taskless holiday with override hours and no times", () => {
+      const errors = validateDaily(holidayForm({ calculationMode: "OVERRIDE", override: { ...zeroOverride(), holidayMinutes: 480 } }));
+      expect(errors.tasksText).toBe("Add a task line or clear the holiday times and hours.");
+    });
+
+    it("requires both clock times when a holiday has tasks", () => {
+      const errors = validateDaily(holidayForm({ tasksText: "Worked the holiday" }));
+      expect(errors.clockInMinute).toBe("A worked holiday needs both a time in and a time out.");
+      expect(errors.clockOutMinute).toBe("A worked holiday needs both a time in and a time out.");
+    });
+
+    it("flags the missing clock field when only one time is entered", () => {
+      const errors = validateDaily(holidayForm({ tasksText: "Worked the holiday", clockInMinute: 420 }));
+      expect(errors.clockOutMinute).toBe("A worked holiday needs both a time in and a time out.");
+    });
+
+    it("accepts a worked holiday with tasks and both times", () => {
+      expect(validateDaily(holidayForm({ tasksText: "Worked the holiday", clockInMinute: 420, clockOutMinute: 960 }))).toEqual({});
+    });
   });
 
   it("validates leave dates, range, days, and reason", () => {

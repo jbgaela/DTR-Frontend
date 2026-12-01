@@ -84,6 +84,8 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
   const previousDate = selectedIndex > 0 ? dates[selectedIndex - 1] : null;
   const nextDate = selectedIndex >= 0 && selectedIndex < dates.length - 1 ? dates[selectedIndex + 1] : null;
   const tasks = taskLines(form.tasksText);
+  const tasklessHoliday = form.dayType === "HOLIDAY" && tasks.length === 0;
+  const recordTasklessHoliday = record.dayType === "HOLIDAY" && record.tasks.length === 0;
   const invalidCount = Object.keys(errors).length;
   const workdayShortfall = Boolean(displayHours && effectiveForm.dayType === "WORKDAY" && effectiveForm.clockInMinute !== null && effectiveForm.clockOutMinute !== null && displayHours.regularMinutes < 480);
   const workdayHoliday = form.dayType === "WORKDAY" ? nonWorkingHolidayForDate(holidayCalendar, selectedDate) : null;
@@ -205,6 +207,12 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
         </InlineAlert>
       )}
 
+      {record.holidayNeedsReview && (
+        <InlineAlert tone="warning" title={m.holidayNeedsReviewBadge}>
+          {recordTasklessHoliday ? m.holidayTasklessReview : m.holidayTaskfulReview}
+        </InlineAlert>
+      )}
+
       {invalidCount > 0 && (
         <InlineAlert tone="danger" title="Check the highlighted fields">
           {invalidCount === 1 ? "One field needs attention before this entry can be saved." : `${invalidCount} fields need attention before this entry can be saved.`}
@@ -319,7 +327,8 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
             {showingConfirmed && <p className="mt-3 text-[11px] leading-relaxed text-muted">These are the authoritative values from the last successful save.</p>}
             {!showingConfirmed && preview.state === "calculating" && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted" aria-live="polite"><LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Calculating hours...</p>}
             {!showingConfirmed && preview.state === "error" && <InlineAlert tone="warning" className="mt-3">{m.hoursPreviewError}</InlineAlert>}
-            {!showingConfirmed && preview.state === "idle" && <p className="mt-3 text-[11px] leading-relaxed text-muted">{form.dayType === "LEAVE" || form.dayType === "ABSENT" ? "Leave and absent days calculate zero hours." : "Enter both a time in and a time out to request a preview."}</p>}
+            {!showingConfirmed && preview.state === "idle" && !tasklessHoliday && <p className="mt-3 text-[11px] leading-relaxed text-muted">{form.dayType === "LEAVE" || form.dayType === "ABSENT" ? "Leave and absent days calculate zero hours." : "Enter both a time in and a time out to request a preview."}</p>}
+            {tasklessHoliday && <p className="mt-3 text-[11px] leading-relaxed text-brand">{m.holidayTasklessNote}</p>}
             {usingShiftFallback && <p className="mt-3 text-[11px] leading-relaxed text-brand">Calculated from your shift schedule because both time fields are empty.</p>}
             {workdayShortfall && <InlineAlert tone="warning" className="mt-3">A timed workday must total at least 8 regular hours before the server will accept it. Adjust the times or break.</InlineAlert>}
 

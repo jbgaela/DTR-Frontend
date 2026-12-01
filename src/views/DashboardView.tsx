@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, Clock3, Coffee, ListChecks, MoonStar, Plus, Sun, TriangleAlert } from "lucide-react";
 import type { HolidayCalendar, Period, Profile } from "../api";
-import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, PageHeader, ProgressBar, ProgressRing, cn } from "../components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, InlineAlert, MetricCard, PageHeader, ProgressBar, ProgressRing, cn } from "../components/ui";
+import { messages as m } from "../constants/messages";
 import type { Completion, DateEntry, MissingSummary } from "../domain/period";
 import type { HourTotals } from "../domain/records";
 import { compareDisplayDates, formatLongDate, formatMonthDay, formatRangeLabel, formatWeekday, periodKindLabel } from "../domain/date";
@@ -33,6 +34,7 @@ const greetingFor = (timezone: string) => {
 
 const DateTile = ({ entry, holidayCalendar, onSelect }: { entry: DateEntry; holidayCalendar?: HolidayCalendar; onSelect: (date: string) => void }) => {
   const workdayHoliday = entry.record?.dayType === "WORKDAY" ? nonWorkingHolidayForDate(holidayCalendar, entry.date) : null;
+  const needsReview = Boolean(entry.record?.holidayNeedsReview);
   const statusLabel = entry.status === "saved" ? dayTypeLabel(entry.record!.dayType) : entry.status === "today" ? "Today · missing" : entry.status === "missing" ? "Missing entry" : "Upcoming";
   const icon = entry.status === "saved"
     ? <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
@@ -60,6 +62,7 @@ const DateTile = ({ entry, holidayCalendar, onSelect }: { entry: DateEntry; holi
       <span className="mt-1 block text-[15px] font-semibold tracking-[-.01em] text-ink">{formatMonthDay(entry.date)}</span>
       <span className={cn("mt-1 block text-[11px] font-medium", entry.status === "saved" ? "text-success" : entry.status === "missing" || entry.status === "today" ? "text-warning" : "text-muted")}>{statusLabel}</span>
       {workdayHoliday && <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-warning"><TriangleAlert className="size-3" aria-hidden="true" />Holiday conflict</span>}
+      {needsReview && <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-warning"><TriangleAlert className="size-3" aria-hidden="true" />{m.holidayNeedsReviewBadge}</span>}
       <span className="sr-only">Open daily entry</span>
     </button>
   );
@@ -67,6 +70,7 @@ const DateTile = ({ entry, holidayCalendar, onSelect }: { entry: DateEntry; holi
 
 export const DashboardView = ({ profile, period, holidayCalendar, entries, completion, missingSummary, totals, today, onSelect, onGoTo }: DashboardViewProps) => {
   const saved = entries.filter((entry) => entry.record).sort((left, right) => compareDisplayDates(right.date, left.date));
+  const flagged = saved.filter((entry) => entry.record?.holidayNeedsReview);
   const nextAction = entries.find((entry) => entry.status === "missing") ?? entries.find((entry) => entry.status === "today") ?? null;
   const todayEntry = entries.find((entry) => entry.date === today);
   const primaryDate = nextAction?.date ?? todayEntry?.date ?? entries[0]?.date ?? period.startDate;
@@ -88,6 +92,16 @@ export const DashboardView = ({ profile, period, holidayCalendar, entries, compl
           </>
         }
       />
+
+      {flagged.length > 0 && (
+        <InlineAlert
+          tone="warning"
+          title={m.holidayNeedsReviewTitle(flagged.length)}
+          action={<Button size="sm" variant="secondary" onClick={() => onSelect(flagged[0].date)}>Open flagged date</Button>}
+        >
+          {m.holidayNeedsReviewDescription}
+        </InlineAlert>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card className="relative overflow-hidden">
