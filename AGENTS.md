@@ -1,5 +1,11 @@
 # Repository Guidelines
 
+## Repository Locations
+
+- Frontend (this repository): `C:\Projects\React\DTR\frontend`
+- Active backend: `C:\Projects\NodeJs\DTR\DTR-Backend`
+- The `backend/` folder in the parent workspace is a separate local copy, not the active API. See `README.md` before changing backend or export behavior.
+
 ## Project Structure & Module Organization
 
 This repository is a React 19, TypeScript, and Vite frontend. Application code lives in `src/`:
