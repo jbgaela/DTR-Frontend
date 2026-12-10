@@ -262,12 +262,12 @@ Running frontend against the same backend:
 
 | Command | Result |
 | --- | --- |
-| Backend `npm test` | **Passed** — 56 tests |
+| Backend `npm test` | **Passed** — 59 tests |
 | Backend `npm run check` | **Passed** |
 | Frontend `npm run check` | **Passed** |
 | Frontend `npm test` | **Passed** — 12 files, 72 tests |
 | Frontend `npm run build` | **Passed** |
-| Backend tests inside the disposable container | **Passed** — 56 tests |
+| Backend tests inside the disposable container | **Passed** — 59 tests |
 
 ### Disposable API scenarios
 
@@ -276,8 +276,9 @@ The containerized API ran against a disposable Mongo container on port 3100.
 | Scenario | Result |
 | --- | --- |
 | `GET /api/health` | `templatesReady:true` for all three templates |
-| Overtime export, mixed period | 5 rows, total `14`; workday 8, rest day 4, workday 1, taskless rest day 1, sub-hour rest day blank |
-| Actual time out | `09/21` row exported `16:00` start and `00:07` end while `Time Spent` came from OT buckets |
+| Overtime export, mixed period | 6 rows, total `22`; workday 8, rest day 4, workday 1, taskless rest day 1, sub-hour rest day blank, rest-day window 8 |
+| Actual time out | `09/21` row exported `16:00` start and `00:07` end; workday hours came from OT buckets |
+| Rest-day break case | `09/30` 19:00–03:00 with a saved 60-minute break exported `8.00`, not `7.00`; J3 was blank |
 | Excluded records | Non-OT workday, leave, taskless holiday, and worked holiday were absent |
 | Overtime workbook | Sheet `Overtime Monitor`, table `OTMonitoring`, `K2` formula/result, task lines, application, remarks, and J3 rule note present |
 | DTR and accomplishments exports | Still returned valid workbooks with `DTR`/`OT FORM`/`LEAVE FORM` and `Tasks` sheets |
@@ -293,15 +294,14 @@ Microsoft Excel 16 opened both generated workbooks read-only without a repair pr
 
 - Normal workbook: `OTMonitoring` range `A1:H101`, header row `A1:H1`, headers shown, totals row off, AutoFilter on.
 - Bulk workbook: table range `A1:H106`, header row `A1:H1`, last date `04/15/2026`, last hours `1.00`, total `105`.
-- Formatted cells in the normal workbook: Start `4:00 PM`, End `12:07 AM`, Time Spent `8.00`, Total `14`.
+- Formatted cells in the normal workbook: Start `4:00 PM`, End `12:07 AM`, Time Spent `8.00`, Total `22`; rest-day row `7:00 PM–3:00 AM` showed `8.00` and J3 was empty.
 
 ### Frontend stack
 
 The production frontend image was served by nginx and proxied `/api` to the containerized backend.
 
-- At 1440 px, the three export cards rendered side by side; the Overtime card showed `5 overtime dates` for the fixture period.
+- At 1440 px, the three export cards rendered side by side; the Overtime card and its download action were available.
 - Clicking `Download overtime activity` produced the success toast `Overtime activity workbook download started.`
-- The page explained that Time Spent is the validated DTR OT hours, not elapsed time.
 
 ### Not executed
 

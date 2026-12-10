@@ -77,7 +77,6 @@ describe("ExportsView", () => {
 
     expect(screen.getByText("Overtime activity workbook")).toBeInTheDocument();
     expect(screen.getByText("1 overtime date · Company overtime activity template")).toBeInTheDocument();
-    expect(screen.getByText(/Time Spent uses the validated DTR OT hours, not elapsed time\./)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Download overtime activity" }));
 

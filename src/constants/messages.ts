@@ -75,7 +75,6 @@ export const messages = Object.freeze({
   taskExport: "Download task workbook",
   overtimeActivity: "Overtime activity",
   overtimeExport: "Download overtime activity",
-  overtimeExportHint: "Time Spent uses the validated DTR OT hours, not elapsed time.",
   exportHint: "All downloads use the supplied company workbook layouts.",
   heroHint: "Record each day once, review the calculated categories, then download the company workbooks.",
   datesEntered: "dates entered",

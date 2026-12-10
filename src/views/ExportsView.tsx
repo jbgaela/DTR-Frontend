@@ -75,7 +75,7 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
     {
       kind: "overtime",
       title: `${m.overtimeActivity} workbook`,
-      description: "One row per overtime date with application, task lines, the actual overtime window, validated OT hours, and remarks.",
+      description: "One row per overtime date with application, task lines, the actual overtime window, overtime hours, and remarks.",
       icon: Clock3,
       detail: `${overtimeCount} overtime ${overtimeCount === 1 ? "date" : "dates"} · Company overtime activity template`,
       tone: "warning"
@@ -170,14 +170,10 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
           </div>
           <div className="rounded-xl border border-line bg-canvas/60 p-4">
             <p className="text-[12px] font-semibold text-ink">Overtime activity</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-muted">Application, task lines, actual overtime window, validated OT hours, and remarks for overtime dates.</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted">Application, task lines, actual overtime window, overtime hours, and remarks for overtime dates.</p>
           </div>
         </div>
         <p className="mt-4 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          {m.overtimeExportHint} The displayed clock-out is the saved time out; the hours come from the saved overtime buckets, so a break or night/rest-day split can make the two differ.
-        </p>
-        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           The UI does not display percentage progress during a download because the browser handles the response. “Preparing workbook...” is shown only while the request is in flight.
         </p>
