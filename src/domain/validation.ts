@@ -18,10 +18,16 @@ export type LeaveDraft = {
 export const validateDaily = (form: DailyForm): FieldErrors => {
   const errors: FieldErrors = {};
   if (!Number.isInteger(form.breakMinutes) || form.breakMinutes < 0 || form.breakMinutes > 720) errors.breakMinutes = "Break must be a whole number between 0 and 720 minutes.";
-  if ((form.clockInMinute === null) !== (form.clockOutMinute === null)) errors.clockOutMinute = "Enter both a time in and a time out, or leave both blank.";
+  if (form.dayType === "WORKDAY") {
+    if (form.clockInMinute === null) errors.clockInMinute = m.workdayTimeError;
+    if (form.clockOutMinute === null) errors.clockOutMinute = m.workdayTimeError;
+  } else if ((form.clockInMinute === null) !== (form.clockOutMinute === null)) {
+    errors.clockOutMinute = "Enter both a time in and a time out, or leave both blank.";
+  }
   if (form.clockInMinute !== null && (!Number.isInteger(form.clockInMinute) || form.clockInMinute < 0 || form.clockInMinute > 1439)) errors.clockInMinute = "Choose a valid time in.";
   if (form.clockOutMinute !== null && (!Number.isInteger(form.clockOutMinute) || form.clockOutMinute < 0 || form.clockOutMinute > 1439)) errors.clockOutMinute = "Choose a valid time out.";
   if (!Number.isInteger(form.hoursSpentMinutes) || form.hoursSpentMinutes < 0 || form.hoursSpentMinutes > 1440) errors.hoursSpentMinutes = "Hours spent must be between 0 and 24 hours.";
+  if (form.application.length > 160) errors.application = "Application must be 160 characters or fewer.";
   if (form.activity.length > 160) errors.activity = "Activity must be 160 characters or fewer.";
   if (form.accomplishmentType.length > 80) errors.accomplishmentType = "Type must be 80 characters or fewer.";
   if (form.accomplishmentStatus.length > 80) errors.accomplishmentStatus = "Status must be 80 characters or fewer.";

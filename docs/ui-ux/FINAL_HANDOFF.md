@@ -18,7 +18,7 @@ What changed:
 - A redesigned Login with password visibility, inline errors, and pending state.
 - A dashboard with completion, missing/upcoming counts, next action, future/complete states, date overview, recent entries, and exact hour categories.
 - A daily-entry workspace with date navigation, grouped attendance and accomplishments, server preview, manual overrides, field validation, save/reset/delete separation, and unsaved-change protection.
-- Shift-defaulted workdays: new workday drafts use the profile shift start/end and standard break; if both times are cleared, preview and save fall back to the shift schedule, with an explicit note and “Use shift times” action. Rest/leave/absent drafts are not auto-filled.
+- Shift-defaulted workdays: new workday drafts use the profile shift start/end and standard break. If either time is cleared, the form shows a warning and blocks saving until both times are entered or the user explicitly chooses “Use shift times.” Rest/leave/absent drafts are not auto-filled.
 - A period review with filters, summary metrics, desktop table, mobile cards, and edit navigation.
 - A leave form with period-aware draft reset, validation, saved-request context, and delete confirmation.
 - Grouped settings with validation, dirty guard, shared-profile warning, and accurate inactive-setting explanations.

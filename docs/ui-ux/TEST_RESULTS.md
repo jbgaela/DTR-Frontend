@@ -51,6 +51,8 @@ Coverage by file:
 
 ## 3a. Shift-default workday verification
 
+> **Superseded December 10, 2026:** automatic shift fallback on empty workday times was removed. Missing workday times now show a warning and block save; “Use shift times” remains an explicit action. The rows below preserve the earlier verification record.
+
 Feature verified after the main handoff on the same production build:
 
 | Check | Result |
@@ -262,12 +264,12 @@ Running frontend against the same backend:
 
 | Command | Result |
 | --- | --- |
-| Backend `npm test` | **Passed** — 59 tests |
+| Backend `npm test` | **Passed** — 63 tests |
 | Backend `npm run check` | **Passed** |
 | Frontend `npm run check` | **Passed** |
-| Frontend `npm test` | **Passed** — 12 files, 72 tests |
+| Frontend `npm test` | **Passed** — 12 files, 73 tests |
 | Frontend `npm run build` | **Passed** |
-| Backend tests inside the disposable container | **Passed** — 59 tests |
+| Backend tests inside the disposable container | **Passed** — 63 tests |
 
 ### Disposable API scenarios
 
@@ -279,8 +281,11 @@ The containerized API ran against a disposable Mongo container on port 3100.
 | Overtime export, mixed period | 6 rows, total `22`; workday 8, rest day 4, workday 1, taskless rest day 1, sub-hour rest day blank, rest-day window 8 |
 | Actual time out | `09/21` row exported `16:00` start and `00:07` end; workday hours came from OT buckets |
 | Rest-day break case | `09/30` 19:00–03:00 with a saved 60-minute break exported `8.00`, not `7.00`; J3 was blank |
+| Workday OT start | `09/23` 08:00 time in + 8 regular hours + 60-minute break exported start `5:00 PM` |
+| Workday missing times | No times, only time in, and only time out all returned HTTP 400 `WORKDAY_TIMES_REQUIRED`; a valid 08:00–16:00 workday saved successfully |
+| Application default | Daily entry saved with Activity `API Development` and no explicit Application; the export used `Credits & Collection System` |
 | Excluded records | Non-OT workday, leave, taskless holiday, and worked holiday were absent |
-| Overtime workbook | Sheet `Overtime Monitor`, table `OTMonitoring`, `K2` formula/result, task lines, application, remarks, and J3 rule note present |
+| Overtime workbook | Sheet `Overtime Monitor`, table `OTMonitoring`, `K2` formula/result, task lines, application, and remarks present; J3 blank |
 | DTR and accomplishments exports | Still returned valid workbooks with `DTR`/`OT FORM`/`LEAVE FORM` and `Tasks` sheets |
 | Unauthenticated export | HTTP 401 |
 | Period with no overtime | HTTP 200, blank rows, zero total |
@@ -294,7 +299,7 @@ Microsoft Excel 16 opened both generated workbooks read-only without a repair pr
 
 - Normal workbook: `OTMonitoring` range `A1:H101`, header row `A1:H1`, headers shown, totals row off, AutoFilter on.
 - Bulk workbook: table range `A1:H106`, header row `A1:H1`, last date `04/15/2026`, last hours `1.00`, total `105`.
-- Formatted cells in the normal workbook: Start `4:00 PM`, End `12:07 AM`, Time Spent `8.00`, Total `22`; rest-day row `7:00 PM–3:00 AM` showed `8.00` and J3 was empty.
+- Formatted cells in the normal workbook: Start `4:00 PM`, End `12:07 AM`, Time Spent `8.00`, Total `22`; rest-day row `7:00 PM–3:00 AM` showed `8.00`; workday row `5:00 PM–6:00 PM` showed `1.00`; J3 was empty.
 
 ### Frontend stack
 
@@ -302,6 +307,8 @@ The production frontend image was served by nginx and proxied `/api` to the cont
 
 - At 1440 px, the three export cards rendered side by side; the Overtime card and its download action were available.
 - Clicking `Download overtime activity` produced the success toast `Overtime activity workbook download started.`
+- Daily Entry component tests verified the workday time warning and blocked save when either time was missing; `Use shift times` filled the saved shift and allowed the save flow.
+- Daily Entry component tests verified the Application input defaults to `Credits & Collection System` while Activity remains separate.
 
 ### Not executed
 

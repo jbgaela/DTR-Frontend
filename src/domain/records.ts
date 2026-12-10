@@ -3,6 +3,7 @@ import { eachDateInRange, isWeekend } from "./date";
 import { nonWorkingHolidayForDate } from "./holidays";
 
 export type DailyRecordValue = Omit<DailyRecord, "id"> | DailyRecord;
+export const DEFAULT_APPLICATION = "Credits & Collection System";
 export type HourTotals = {
   regularMinutes: number;
   overtimeMinutes: number;
@@ -53,6 +54,7 @@ export const blankRecord = (date: string, profile: Profile, holidayCalendar?: Ho
     restDayMinutes: 0,
     restDayOtMinutes: 0,
     holidayMinutes: 0,
+    application: DEFAULT_APPLICATION,
     activity: "API Development",
     accomplishmentType: "",
     accomplishmentStatus: "",

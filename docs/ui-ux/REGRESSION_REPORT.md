@@ -70,7 +70,7 @@ Drafts are protected by a shared guard. Resetting a draft and deleting a stored 
 
 ### Shift-based workday defaults
 
-New workday drafts are prefilled with the profile shift start/end (and standard break), so a normal workday can be recorded without typing times. If both time fields are cleared on a workday, the preview uses the shift schedule and Save persists those shift times; a visible note and “Use shift times” action keep the behavior explicit. Rest days, leave, and absent days remain empty. This is input defaulting only — the backend still calculates and validates all hours from the submitted times.
+New workday drafts are prefilled with the profile shift start/end (and standard break), so a normal workday can be recorded without typing times. If either time is cleared on a workday, the form warns and blocks saving until both times are entered or the user explicitly chooses “Use shift times.” This is input defaulting only — the backend still calculates and validates all hours from the submitted times.
 
 ### Lazy route loading
 

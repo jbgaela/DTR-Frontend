@@ -73,6 +73,7 @@ export type DailyRecord = {
   restDayMinutes: number;
   restDayOtMinutes: number;
   holidayMinutes: number;
+  application?: string;
   activity: string;
   accomplishmentType: string;
   accomplishmentStatus: string;

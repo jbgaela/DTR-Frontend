@@ -100,6 +100,42 @@ describe("DailyEntryView holiday confirmation", () => {
   });
 });
 
+describe("DailyEntryView workday time rules", () => {
+  it("shows the default application value", () => {
+    renderEntry(record);
+    expect(screen.getByLabelText("Application")).toHaveValue("Credits & Collection System");
+  });
+
+  it("warns and blocks saving a workday without both times", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(async (): Promise<DaySaveResult> => ({ status: "saved", record }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => previewHours }));
+
+    renderEntry({ ...newRecord, clockInMinute: null, clockOutMinute: null }, onSave);
+
+    expect(screen.getByText(m.workdayTimeError, { exact: false })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+
+    expect(screen.getAllByText(m.workdayTimeError).length).toBeGreaterThan(0);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("saves after the user explicitly applies shift times", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(async (_input: DailyRecordInput): Promise<DaySaveResult> => ({ status: "saved", record }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => previewHours }));
+
+    renderEntry({ ...newRecord, clockInMinute: null, clockOutMinute: null }, onSave);
+
+    await user.click(screen.getByRole("button", { name: "Use shift times" }));
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+    await user.click(screen.getByRole("button", { name: "Save as Workday" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(onSave.mock.calls[0][0]).toMatchObject({ clockInMinute: 420, clockOutMinute: 960, dayType: "WORKDAY" });
+  });
+});
+
 describe("DailyEntryView taskless holiday rules", () => {
   it("blocks saving a taskless holiday that has clock times", async () => {
     const user = userEvent.setup();

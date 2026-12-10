@@ -1,5 +1,5 @@
-import type { DailyHoursPreviewInput, DailyRecord, DailyRecordInput, DayType, Profile } from "../api";
-import { shiftDefaults, type DailyRecordValue } from "./records";
+import type { DailyHoursPreviewInput, DailyRecord, DailyRecordInput, DayType } from "../api";
+import { DEFAULT_APPLICATION, type DailyRecordValue } from "./records";
 
 export type OverrideKey = "regularMinutes" | "nightDiffMinutes" | "regularOtMinutes" | "nightDiffOtMinutes" | "restDayMinutes" | "restDayOtMinutes" | "holidayMinutes";
 export type OverrideMap = Record<OverrideKey, number>;
@@ -12,6 +12,7 @@ export type DailyForm = {
   breakMinutes: number;
   calculationMode: "AUTO" | "OVERRIDE";
   override: OverrideMap;
+  application: string;
   activity: string;
   accomplishmentType: string;
   accomplishmentStatus: string;
@@ -48,6 +49,7 @@ export const toDailyForm = (record: DailyRecordValue): DailyForm => ({
   breakMinutes: record.breakMinutes,
   calculationMode: record.calculationMode,
   override: toOverride(record),
+  application: record.application || DEFAULT_APPLICATION,
   activity: record.activity,
   accomplishmentType: record.accomplishmentType,
   accomplishmentStatus: record.accomplishmentStatus,
@@ -64,6 +66,7 @@ export const dailyPayload = (form: DailyForm): DailyRecordInput => ({
   breakMinutes: form.breakMinutes,
   calculationMode: form.calculationMode,
   override: form.calculationMode === "OVERRIDE" ? form.override : undefined,
+  application: form.application.trim() || DEFAULT_APPLICATION,
   activity: form.activity.trim(),
   accomplishmentType: form.accomplishmentType.trim(),
   accomplishmentStatus: form.accomplishmentStatus.trim(),
@@ -84,13 +87,6 @@ export const dailyPreviewInput = (form: DailyForm): DailyHoursPreviewInput => ({
 });
 
 export const dailyFormSignature = (form: DailyForm) => JSON.stringify({ ...form, override: form.calculationMode === "OVERRIDE" ? form.override : undefined });
-
-export const applyShiftFallback = (form: DailyForm, profile: Profile): DailyForm => {
-  if (form.dayType !== "WORKDAY" || form.clockInMinute !== null || form.clockOutMinute !== null) return form;
-  return { ...form, ...shiftDefaults(profile) };
-};
-
-export const hasShiftFallback = (form: DailyForm) => form.dayType === "WORKDAY" && form.clockInMinute === null && form.clockOutMinute === null;
 
 export const taskLines = (text: string) => text.split("\n").map((task) => task.trim()).filter(Boolean);
 

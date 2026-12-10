@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DailyRecord } from "../api";
-import { applyShiftFallback, dailyFormSignature, dailyPayload, dailyPreviewInput, hasShiftFallback, toDailyForm, zeroOverride, type DailyForm } from "./daily";
+import { dailyFormSignature, dailyPayload, dailyPreviewInput, toDailyForm, zeroOverride, type DailyForm } from "./daily";
+import { DEFAULT_APPLICATION } from "./records";
+import { messages as m } from "../constants/messages";
 import { validateDaily, validateLeave, validateProfile } from "./validation";
 
 const record: DailyRecord = {
@@ -49,16 +51,18 @@ const leave = { dateFiled: "2026-10-20", leaveType: "VACATION" as const, fromDat
 describe("daily form helpers", () => {
   it("round-trips a record into editable form state", () => {
     const form = toDailyForm(record);
+    expect(form.application).toBe(DEFAULT_APPLICATION);
     expect(form.tasksText).toBe("First task\nSecond task");
     expect(form.override.regularMinutes).toBe(480);
     expect(form.override.nightDiffOtMinutes).toBe(30);
   });
 
   it("builds a trimmed task array and omits unused overrides", () => {
-    const form = { ...toDailyForm(record), tasksText: " First task \n\n Second task \n", activity: "  API Development  " };
+    const form = { ...toDailyForm(record), tasksText: " First task \n\n Second task \n", activity: "  API Development  ", application: "  Credits & Collection System  " };
     const payload = dailyPayload(form);
     expect(payload.tasks).toEqual(["First task", "Second task"]);
     expect(payload.activity).toBe("API Development");
+    expect(payload.application).toBe(DEFAULT_APPLICATION);
     expect(payload.override).toBeUndefined();
   });
 
@@ -78,31 +82,6 @@ describe("daily form helpers", () => {
     const changedOverride = { ...form, override: { ...form.override, regularMinutes: 1 } };
     expect(dailyFormSignature(changedOverride)).toBe(dailyFormSignature(form));
   });
-
-  it("uses the profile shift when both workday times are empty", () => {
-    const blank = { ...toDailyForm(record), clockInMinute: null, clockOutMinute: null, endsNextDay: false };
-    expect(hasShiftFallback(blank)).toBe(true);
-    expect(applyShiftFallback(blank, profile)).toMatchObject({ clockInMinute: 480, clockOutMinute: 1020, endsNextDay: false });
-
-    const overnightProfile = { ...profile, shiftStartMinute: 1320, shiftEndMinute: 360 };
-    expect(applyShiftFallback(blank, overnightProfile)).toMatchObject({ clockInMinute: 1320, clockOutMinute: 360, endsNextDay: true });
-  });
-
-  it("does not apply the shift fallback to rest days or partially entered times", () => {
-    const restDay = { ...toDailyForm(record), dayType: "REST_DAY" as const, clockInMinute: null, clockOutMinute: null };
-    expect(hasShiftFallback(restDay)).toBe(false);
-    expect(applyShiftFallback(restDay, profile)).toBe(restDay);
-
-    const partial = { ...toDailyForm(record), clockInMinute: 480, clockOutMinute: null };
-    expect(hasShiftFallback(partial)).toBe(false);
-    expect(applyShiftFallback(partial, profile)).toBe(partial);
-  });
-
-  it("keeps explicit workday times when they are present", () => {
-    const form = toDailyForm(record);
-    expect(hasShiftFallback(form)).toBe(false);
-    expect(applyShiftFallback(form, profile)).toBe(form);
-  });
 });
 
 describe("validation", () => {
@@ -117,6 +96,22 @@ describe("validation", () => {
       breakMinutes: expect.any(String),
       hoursSpentMinutes: expect.any(String)
     });
+  });
+
+  it("requires both times on a workday", () => {
+    const blank = { ...toDailyForm(record), dayType: "WORKDAY" as const, clockInMinute: null, clockOutMinute: null };
+    expect(validateDaily(blank)).toMatchObject({
+      clockInMinute: m.workdayTimeError,
+      clockOutMinute: m.workdayTimeError
+    });
+
+    const onlyIn = { ...blank, clockInMinute: 480 };
+    expect(validateDaily(onlyIn).clockInMinute).toBeUndefined();
+    expect(validateDaily(onlyIn).clockOutMinute).toBe(m.workdayTimeError);
+
+    const onlyOut = { ...blank, clockOutMinute: 1020 };
+    expect(validateDaily(onlyOut).clockInMinute).toBe(m.workdayTimeError);
+    expect(validateDaily(onlyOut).clockOutMinute).toBeUndefined();
   });
 
   it("rejects invalid task counts and lengths", () => {

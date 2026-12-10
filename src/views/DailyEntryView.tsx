@@ -6,9 +6,9 @@ import { HolidayConflictDialog } from "../components/HolidayConflictDialog";
 import { Badge, Button, Card, CardHeader, CheckboxField, InlineAlert, PageHeader, SelectField, TextField, TextareaField, IconButton, cn } from "../components/ui";
 import { usePageDirty } from "../components/unsaved";
 import { messages as m } from "../constants/messages";
-import { applyShiftFallback, dailyFormSignature, dailyPayload, dailyPreviewInput, hasShiftFallback, overrideFields, recordStatus, taskLines, toDailyForm, type DailyForm, type OverrideKey } from "../domain/daily";
+import { dailyFormSignature, dailyPayload, dailyPreviewInput, overrideFields, recordStatus, taskLines, toDailyForm, type DailyForm, type OverrideKey } from "../domain/daily";
 import { displayToIso, formatLongDate, formatRangeLabel, isoToDisplay, periodKindLabel } from "../domain/date";
-import { dayTypeLabel, formatClock, hours } from "../domain/format";
+import { dayTypeLabel, hours } from "../domain/format";
 import { nonWorkingHolidayForDate } from "../domain/holidays";
 import { blankRecord, shiftDefaults, toHours, type DailyRecordValue } from "../domain/records";
 import { firstErrorKey, validateDaily, type FieldErrors } from "../domain/validation";
@@ -71,15 +71,14 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
   usePageDirty(dirty);
 
   const setField = <K extends keyof DailyForm,>(key: K, value: DailyForm[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const effectiveForm = useMemo(() => applyShiftFallback(form, profile), [form, profile]);
-  const previewInput = useMemo(() => dailyPreviewInput(effectiveForm), [effectiveForm]);
+  const previewInput = useMemo(() => dailyPreviewInput(form), [form]);
   const preview = useDailyHoursPreview(previewInput);
   const inputSignature = JSON.stringify(previewInput);
   const saved = recordStatus(record) === "saved";
   const showingConfirmed = saved && inputSignature === confirmed.signature;
   const displayHours = showingConfirmed ? confirmed.hours : preview.hours;
   const timeDisabled = form.dayType === "LEAVE" || form.dayType === "ABSENT";
-  const usingShiftFallback = hasShiftFallback(form);
+  const missingWorkdayTime = form.dayType === "WORKDAY" && (form.clockInMinute === null || form.clockOutMinute === null);
   const selectedIndex = dates.indexOf(selectedDate);
   const previousDate = selectedIndex > 0 ? dates[selectedIndex - 1] : null;
   const nextDate = selectedIndex >= 0 && selectedIndex < dates.length - 1 ? dates[selectedIndex + 1] : null;
@@ -87,9 +86,9 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
   const tasklessHoliday = form.dayType === "HOLIDAY" && tasks.length === 0;
   const recordTasklessHoliday = record.dayType === "HOLIDAY" && record.tasks.length === 0;
   const invalidCount = Object.keys(errors).length;
-  const workdayShortfall = Boolean(displayHours && effectiveForm.dayType === "WORKDAY" && effectiveForm.clockInMinute !== null && effectiveForm.clockOutMinute !== null && displayHours.regularMinutes < 480);
+  const workdayShortfall = Boolean(displayHours && form.dayType === "WORKDAY" && form.clockInMinute !== null && form.clockOutMinute !== null && displayHours.regularMinutes < 480);
   const workdayHoliday = form.dayType === "WORKDAY" ? nonWorkingHolidayForDate(holidayCalendar, selectedDate) : null;
-  const saveDisabled = saved && !dirty && !usingShiftFallback && (!workdayHoliday || confirmedHolidayVersion === holidayCalendar?.version);
+  const saveDisabled = saved && !dirty && !missingWorkdayTime && (!workdayHoliday || confirmedHolidayVersion === holidayCalendar?.version);
   const canPreview = preview.enabled;
   const previewLabel = showingConfirmed ? "Saved" : preview.state === "calculating" ? "Calculating" : preview.state === "error" ? "Unavailable" : canPreview ? "Preview" : "No preview";
 
@@ -113,15 +112,14 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
   };
 
   const saveForm = async (acknowledgement?: HolidayAcknowledgement): Promise<boolean> => {
-    const formToSave = applyShiftFallback(form, profile);
-    const nextErrors = validateDaily(formToSave);
+    const nextErrors = validateDaily(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const first = firstErrorKey(nextErrors);
       if (first) window.requestAnimationFrame(() => document.getElementById(fieldIdFor(first))?.focus());
       return false;
     }
-    const result = await onSave(dailyPayload(formToSave), acknowledgement);
+    const result = await onSave(dailyPayload(form), acknowledgement);
     if (result.status === "holiday-confirmation-required") {
       setHolidayPrompt({ calendarVersion: result.calendarVersion, holidays: result.holidays });
       return false;
@@ -140,6 +138,10 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
   };
 
   const handleSave = async () => {
+    if (missingWorkdayTime) {
+      await saveForm();
+      return;
+    }
     if (workdayHoliday) {
       if (!confirmedHolidayVersion || confirmedHolidayVersion !== holidayCalendar?.version) {
         setHolidayPrompt({ calendarVersion: holidayCalendar?.version ?? "", holidays: [workdayHoliday] });
@@ -225,7 +227,7 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
             <CardHeader
               title={m.attendance}
               description="New workdays default to your shift start and end. Both times remain editable."
-              action={<Badge tone={dirty || usingShiftFallback ? "warning" : saved ? "success" : "neutral"}>{dirty ? "Unsaved changes" : saved && usingShiftFallback ? "Saved without times" : saved ? "Saved entry" : "New entry"}</Badge>}
+              action={<Badge tone={dirty || missingWorkdayTime ? "warning" : saved ? "success" : "neutral"}>{dirty ? "Unsaved changes" : missingWorkdayTime ? "Time in/out required" : saved ? "Saved entry" : "New entry"}</Badge>}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField id="daily-dayType" label={m.dayType} value={form.dayType} onChange={(event) => changeDayType(event.target.value as DailyForm["dayType"])} error={errors.dayType} required>
@@ -270,9 +272,9 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
                 <CheckboxField label={m.overnight} hint="Use this when the shift ends after midnight." checked={form.endsNextDay} onChange={(event) => setField("endsNextDay", event.target.checked)} disabled={timeDisabled} />
               </div>
             </div>
-            {usingShiftFallback && (
-              <div className="mt-4 flex flex-col gap-2.5 rounded-lg border border-brand/15 bg-brand-soft px-3.5 py-3 text-[12px] leading-relaxed text-brand sm:flex-row sm:items-center sm:justify-between">
-                <p>No time in or time out entered. Shift hours ({formatClock(profile.shiftStartMinute)} – {formatClock(profile.shiftEndMinute)}) will be used for preview and save.</p>
+            {missingWorkdayTime && (
+              <div className="mt-4 flex flex-col gap-2.5 rounded-lg border border-warning/20 bg-warning-soft px-3.5 py-3 text-[12px] leading-relaxed text-warning sm:flex-row sm:items-center sm:justify-between">
+                <p>{m.workdayTimeError} Enter both times or use your shift times before saving.</p>
                 <Button size="sm" variant="secondary" onClick={useShiftTimes}>Use shift times</Button>
               </div>
             )}
@@ -282,7 +284,8 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
           <Card>
             <CardHeader title={m.tasks} description="Capture the work completed for this date. These fields are stored with the daily entry." />
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField id="daily-activity" label={m.activity} value={form.activity} onChange={(event) => setField("activity", event.target.value)} maxLength={160} error={errors.activity} hint={`${form.activity.length}/160 characters · Used as Application in the overtime export.`} />
+              <TextField id="daily-application" label={m.application} value={form.application} onChange={(event) => setField("application", event.target.value)} maxLength={160} error={errors.application} hint={`${form.application.length}/160 characters · Used in the overtime export.`} />
+              <TextField id="daily-activity" label={m.activity} value={form.activity} onChange={(event) => setField("activity", event.target.value)} maxLength={160} error={errors.activity} hint={`${form.activity.length}/160 characters`} />
               <TextField id="daily-accomplishmentType" label={m.type} value={form.accomplishmentType} onChange={(event) => setField("accomplishmentType", event.target.value)} list="accomplishment-types" maxLength={80} error={errors.accomplishmentType} placeholder="Feature, bug fix, documentation..." />
               <TextField id="daily-accomplishmentStatus" label={m.status} value={form.accomplishmentStatus} onChange={(event) => setField("accomplishmentStatus", event.target.value)} list="accomplishment-statuses" maxLength={80} error={errors.accomplishmentStatus} placeholder="Completed, in progress..." />
               <TextField id="daily-hoursSpentMinutes" label={`${m.hoursSpent} (hours)`} type="number" min={0} max={24} step={0.25} value={form.hoursSpentMinutes / 60} onChange={(event) => setField("hoursSpentMinutes", Math.round(Number(event.target.value) * 60))} error={errors.hoursSpentMinutes} />
@@ -329,7 +332,6 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
             {!showingConfirmed && preview.state === "error" && <InlineAlert tone="warning" className="mt-3">{m.hoursPreviewError}</InlineAlert>}
             {!showingConfirmed && preview.state === "idle" && !tasklessHoliday && <p className="mt-3 text-[11px] leading-relaxed text-muted">{form.dayType === "LEAVE" || form.dayType === "ABSENT" ? "Leave and absent days calculate zero hours." : "Enter both a time in and a time out to request a preview."}</p>}
             {tasklessHoliday && <p className="mt-3 text-[11px] leading-relaxed text-brand">{m.holidayTasklessNote}</p>}
-            {usingShiftFallback && <p className="mt-3 text-[11px] leading-relaxed text-brand">Calculated from your shift schedule because both time fields are empty.</p>}
             {workdayShortfall && <InlineAlert tone="warning" className="mt-3">A timed workday must total at least 8 regular hours before the server will accept it. Adjust the times or break.</InlineAlert>}
 
             {form.calculationMode === "OVERRIDE" && (
@@ -367,7 +369,7 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
             </div>
             <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
               <CalendarDays className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              {dirty ? "Unsaved edits stay on this date until you save, discard, or leave." : usingShiftFallback ? "No times are stored. Save to apply the shift hours." : saved ? "Saved values match the current form." : "Nothing has been saved for this date."}
+              {dirty ? "Unsaved edits stay on this date until you save, discard, or leave." : missingWorkdayTime ? "A workday needs both a time in and a time out before it can be saved." : saved ? "Saved values match the current form." : "Nothing has been saved for this date."}
             </p>
           </Card>
         </aside>
