@@ -282,7 +282,7 @@ export const DailyEntryView = ({ record, profile, period, holidayCalendar, dates
           <Card>
             <CardHeader title={m.tasks} description="Capture the work completed for this date. These fields are stored with the daily entry." />
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField id="daily-activity" label={m.activity} value={form.activity} onChange={(event) => setField("activity", event.target.value)} maxLength={160} error={errors.activity} hint={`${form.activity.length}/160 characters`} />
+              <TextField id="daily-activity" label={m.activity} value={form.activity} onChange={(event) => setField("activity", event.target.value)} maxLength={160} error={errors.activity} hint={`${form.activity.length}/160 characters · Used as Application in the overtime export.`} />
               <TextField id="daily-accomplishmentType" label={m.type} value={form.accomplishmentType} onChange={(event) => setField("accomplishmentType", event.target.value)} list="accomplishment-types" maxLength={80} error={errors.accomplishmentType} placeholder="Feature, bug fix, documentation..." />
               <TextField id="daily-accomplishmentStatus" label={m.status} value={form.accomplishmentStatus} onChange={(event) => setField("accomplishmentStatus", event.target.value)} list="accomplishment-statuses" maxLength={80} error={errors.accomplishmentStatus} placeholder="Completed, in progress..." />
               <TextField id="daily-hoursSpentMinutes" label={`${m.hoursSpent} (hours)`} type="number" min={0} max={24} step={0.25} value={form.hoursSpentMinutes / 60} onChange={(event) => setField("hoursSpentMinutes", Math.round(Number(event.target.value) * 60))} error={errors.hoursSpentMinutes} />

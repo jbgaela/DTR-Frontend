@@ -164,7 +164,7 @@ Tested against the authoritative backend:
 - Current-period retrieval with explicit range and backend default.
 - Daily preview and save; authoritative hours reconciled after save.
 - Leave save/hydration/delete semantics.
-- DTR and accomplishments exports; valid XLSX/ZIP outputs.
+- DTR, accomplishments, and overtime activity exports; valid XLSX/ZIP outputs.
 - Period switching and leave draft reset.
 - Settings save.
 - Daily delete confirmation (fixture/UI flow).
@@ -222,7 +222,7 @@ Not executed: automated browser E2E suite, screen-reader certification, forced-c
 - Docker: existing root `docker-compose.yml` serves the built frontend through nginx with `/api` proxied to the backend container.
 - No backend deploy is required for this change.
 - No environment variable, database migration, or workbook template change is included.
-- After deployment, verify login, dashboard load, daily preview/save, leave period switch, settings save, and both workbook downloads.
+- After deployment, verify login, dashboard load, daily preview/save, leave period switch, settings save, and all three workbook downloads.
 
 ### Rollback
 

@@ -98,7 +98,7 @@ export type Period = { id: string; startDate: string; endDate: string; dailyReco
 export type CurrentResponse = { period: Period; profile: Profile; holidayCalendar?: HolidayCalendar };
 export type AuthUser = { username: string };
 export type SessionResponse = { user: AuthUser };
-export type ExportKind = "dtr" | "accomplishments";
+export type ExportKind = "dtr" | "accomplishments" | "overtime";
 export type ExportDownload = { blob: Blob; filename: string };
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -158,7 +158,7 @@ export const api = {
     const response = await fetch(`/api/periods/${periodId}/export/${kind}`, { credentials: "include" });
     if (response.status === 401) unauthorizedHandler?.();
     if (!response.ok) throw await parseError(response);
-    const fallback = `${kind === "dtr" ? "DTR" : "Task_Accomplishments"}.xlsx`;
+    const fallback = kind === "dtr" ? "DTR.xlsx" : kind === "accomplishments" ? "Task_Accomplishments.xlsx" : "Overtime Activity.xlsx";
     return {
       blob: await response.blob(),
       filename: filenameFromDisposition(response.headers.get("Content-Disposition"), fallback)

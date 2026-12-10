@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, CheckCircle2, Download, FileSpreadsheet, ListChecks, Table2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Download, FileSpreadsheet, ListChecks, Table2 } from "lucide-react";
 import type { ExportKind, Period, Profile } from "../api";
 import { api } from "../api";
 import { Badge, Button, Card, CardHeader, InlineAlert, PageHeader, cn } from "../components/ui";
@@ -9,6 +9,7 @@ import { formatRangeLabel, periodKindLabel } from "../domain/date";
 import { pluralize } from "../domain/format";
 import type { MissingSummary } from "../domain/period";
 import type { DateEntry } from "../domain/period";
+import { hasOvertimeHours } from "../domain/records";
 
 type ExportsViewProps = {
   period: Period;
@@ -21,7 +22,8 @@ type ExportsViewProps = {
   notify: (kind: NoticeKind, message: string) => void;
 };
 
-const buttonLabel = (kind: ExportKind) => kind === "dtr" ? "Download DTR" : "Download accomplishments";
+const buttonLabel = (kind: ExportKind) => kind === "dtr" ? "Download DTR" : kind === "accomplishments" ? "Download accomplishments" : m.overtimeExport;
+const kindLabel = (kind: ExportKind) => kind === "dtr" ? "DTR" : kind === "accomplishments" ? "Accomplishments" : "Overtime activity";
 
 export const ExportsView = ({ period, profile, records, missingSummary, nextMissing, onSelect, onGoTo, notify }: ExportsViewProps) => {
   const [loadingKind, setLoadingKind] = useState<ExportKind | null>(null);
@@ -42,7 +44,7 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      notify("success", `${kind === "dtr" ? "DTR" : "Accomplishments"} workbook download started.`);
+      notify("success", `${kindLabel(kind)} workbook download started.`);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : m.saveError;
       setError(message);
@@ -52,20 +54,31 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
     }
   };
 
-  const cards: Array<{ kind: ExportKind; title: string; description: string; icon: typeof FileSpreadsheet; detail: string }> = [
+  const overtimeCount = records.filter(hasOvertimeHours).length;
+  const cards: Array<{ kind: ExportKind; title: string; description: string; icon: typeof FileSpreadsheet; detail: string; tone: "brand" | "success" | "warning" }> = [
     {
       kind: "dtr",
       title: "DTR workbook",
       description: "Daily attendance, leave, overtime, and calculated hour detail for the selected reporting period.",
       icon: FileSpreadsheet,
-      detail: `${records.length} saved ${records.length === 1 ? "date" : "dates"} · Company DTR template`
+      detail: `${records.length} saved ${records.length === 1 ? "date" : "dates"} · Company DTR template`,
+      tone: "brand"
     },
     {
       kind: "accomplishments",
       title: "Accomplishments workbook",
       description: "Task lines, activity, accomplishment type and status, hours spent, and remarks for the selected period.",
       icon: Table2,
-      detail: `${records.filter((record) => record.tasks.length > 0).length} dates with tasks · Company accomplishments template`
+      detail: `${records.filter((record) => record.tasks.length > 0).length} dates with tasks · Company accomplishments template`,
+      tone: "success"
+    },
+    {
+      kind: "overtime",
+      title: `${m.overtimeActivity} workbook`,
+      description: "One row per overtime date with application, task lines, the actual overtime window, validated OT hours, and remarks.",
+      icon: Clock3,
+      detail: `${overtimeCount} overtime ${overtimeCount === 1 ? "date" : "dates"} · Company overtime activity template`,
+      tone: "warning"
     }
   ];
 
@@ -108,14 +121,17 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
 
       {error && <InlineAlert tone="danger" title="The workbook could not be downloaded" onDismiss={() => setError("")}>{error}</InlineAlert>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         {cards.map((card) => {
           const Icon = card.icon;
           const loading = loadingKind === card.kind;
           return (
             <Card key={card.kind} className={cn("flex flex-col", card.kind === "dtr" && "border-brand/15")}>
               <div className="flex items-start justify-between gap-4">
-                <span className={cn("grid size-12 place-items-center rounded-xl", card.kind === "dtr" ? "bg-brand-soft text-brand" : "bg-success-soft text-success")} aria-hidden="true">
+                <span className={cn(
+                  "grid size-12 place-items-center rounded-xl",
+                  card.tone === "brand" ? "bg-brand-soft text-brand" : card.tone === "success" ? "bg-success-soft text-success" : "bg-warning-soft text-warning"
+                )} aria-hidden="true">
                   <Icon className="size-6" />
                 </span>
                 <Badge tone="neutral"><span className="font-mono text-[10px]">.xlsx</span></Badge>
@@ -139,7 +155,7 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
 
       <Card>
         <CardHeader title="What is included" description="The backend owns workbook layout, formatting, and file naming." />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-line bg-canvas/60 p-4">
             <p className="text-[12px] font-semibold text-ink">Attendance detail</p>
             <p className="mt-1 text-[12px] leading-relaxed text-muted">Saved dates, day types, times, breaks, and every calculated category.</p>
@@ -152,8 +168,16 @@ export const ExportsView = ({ period, profile, records, missingSummary, nextMiss
             <p className="text-[12px] font-semibold text-ink">Accomplishments</p>
             <p className="mt-1 text-[12px] leading-relaxed text-muted">Activity, type, status, hours spent, task lines, and remarks for recorded dates.</p>
           </div>
+          <div className="rounded-xl border border-line bg-canvas/60 p-4">
+            <p className="text-[12px] font-semibold text-ink">Overtime activity</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted">Application, task lines, actual overtime window, validated OT hours, and remarks for overtime dates.</p>
+          </div>
         </div>
         <p className="mt-4 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {m.overtimeExportHint} The displayed clock-out is the saved time out; the hours come from the saved overtime buckets, so a break or night/rest-day split can make the two differ.
+        </p>
+        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           The UI does not display percentage progress during a download because the browser handles the response. “Preparing workbook...” is shown only while the request is in flight.
         </p>

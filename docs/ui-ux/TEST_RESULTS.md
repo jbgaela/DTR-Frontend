@@ -253,3 +253,57 @@ Running frontend against the same backend:
 - No production deployment or live developer database was used.
 - Baseline screenshots were not refreshed.
 - No screen-reader, visual-regression, or cross-browser pass was run for this change.
+
+## Overtime Activity workbook verification — December 10, 2026
+
+**Environment:** Windows, Node 25.6.0, Docker Desktop 29.10.1, disposable MongoDB 8.0.28 container, backend image built from `C:\Projects\NodeJs\DTR\DTR-Backend`.
+
+### Commands
+
+| Command | Result |
+| --- | --- |
+| Backend `npm test` | **Passed** — 56 tests |
+| Backend `npm run check` | **Passed** |
+| Frontend `npm run check` | **Passed** |
+| Frontend `npm test` | **Passed** — 12 files, 72 tests |
+| Frontend `npm run build` | **Passed** |
+| Backend tests inside the disposable container | **Passed** — 56 tests |
+
+### Disposable API scenarios
+
+The containerized API ran against a disposable Mongo container on port 3100.
+
+| Scenario | Result |
+| --- | --- |
+| `GET /api/health` | `templatesReady:true` for all three templates |
+| Overtime export, mixed period | 5 rows, total `14`; workday 8, rest day 4, workday 1, taskless rest day 1, sub-hour rest day blank |
+| Actual time out | `09/21` row exported `16:00` start and `00:07` end while `Time Spent` came from OT buckets |
+| Excluded records | Non-OT workday, leave, taskless holiday, and worked holiday were absent |
+| Overtime workbook | Sheet `Overtime Monitor`, table `OTMonitoring`, `K2` formula/result, task lines, application, remarks, and J3 rule note present |
+| DTR and accomplishments exports | Still returned valid workbooks with `DTR`/`OT FORM`/`LEAVE FORM` and `Tasks` sheets |
+| Unauthenticated export | HTTP 401 |
+| Period with no overtime | HTTP 200, blank rows, zero total |
+| 105 overtime rows | Table expanded to `A1:H106`; `K2` summed `G2:G106`; total `105` |
+| Filename | `Overtime Activity - Test Employee - September 16 - 30.xlsx`; invalid filename characters sanitized |
+| Bulk cross-month filename | `Overtime Activity - Test Employee - January 1 - April 30.xlsx` |
+
+### Excel validation
+
+Microsoft Excel 16 opened both generated workbooks read-only without a repair prompt.
+
+- Normal workbook: `OTMonitoring` range `A1:H101`, header row `A1:H1`, headers shown, totals row off, AutoFilter on.
+- Bulk workbook: table range `A1:H106`, header row `A1:H1`, last date `04/15/2026`, last hours `1.00`, total `105`.
+- Formatted cells in the normal workbook: Start `4:00 PM`, End `12:07 AM`, Time Spent `8.00`, Total `14`.
+
+### Frontend stack
+
+The production frontend image was served by nginx and proxied `/api` to the containerized backend.
+
+- At 1440 px, the three export cards rendered side by side; the Overtime card showed `5 overtime dates` for the fixture period.
+- Clicking `Download overtime activity` produced the success toast `Overtime activity workbook download started.`
+- The page explained that Time Spent is the validated DTR OT hours, not elapsed time.
+
+### Not executed
+
+- No live production deployment or live employee database was used.
+- The Exports card was verified manually in the disposable frontend/API stack, including the download toast; the downloaded XLSX bytes were inspected from the API response.

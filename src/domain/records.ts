@@ -83,3 +83,6 @@ export const sumRecords = (records: DailyRecord[]): HourTotals => records.reduce
 }), emptyTotals());
 
 export const findRecord = (records: DailyRecord[], date: string) => records.find((record) => record.workDate === date) ?? null;
+
+export const hasOvertimeHours = (record: Pick<DailyRecord, "regularOtMinutes" | "nightDiffOtMinutes" | "restDayMinutes" | "restDayOtMinutes">) =>
+  record.regularOtMinutes + record.nightDiffOtMinutes + record.restDayMinutes + record.restDayOtMinutes > 0;

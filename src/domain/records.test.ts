@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyRecord, HolidayCalendar, Profile } from "../api";
-import { blankRecord, dateRange, defaultDayType, findRecord, sumRecords, toHours } from "./records";
+import { blankRecord, dateRange, defaultDayType, findRecord, hasOvertimeHours, sumRecords, toHours } from "./records";
 
 const profile: Profile = {
   employeeName: "Demo Employee",
@@ -124,5 +124,14 @@ describe("record helpers", () => {
       restDayOtMinutes: 0,
       holidayMinutes: 0
     });
+  });
+
+  it("detects every saved overtime bucket for the export count", () => {
+    expect(hasOvertimeHours(record({}))).toBe(false);
+    expect(hasOvertimeHours(record({ regularOtMinutes: 15 }))).toBe(true);
+    expect(hasOvertimeHours(record({ nightDiffOtMinutes: 15 }))).toBe(true);
+    expect(hasOvertimeHours(record({ restDayMinutes: 120 }))).toBe(true);
+    expect(hasOvertimeHours(record({ restDayOtMinutes: 30 }))).toBe(true);
+    expect(hasOvertimeHours(record({ holidayMinutes: 480 }))).toBe(false);
   });
 });
